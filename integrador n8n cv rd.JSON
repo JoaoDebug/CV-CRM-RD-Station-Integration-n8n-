@@ -1,0 +1,2098 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "URL_FAKE",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        8032,
+        3168
+      ],
+      "id": "52592728-6f58-4489-aede-9f17754d4c0e",
+      "name": "Webhook1",
+      "webhookId": "2d9cbeae-c4b7-40f7-afd4-8108988a6189"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        9712,
+        3184
+      ],
+      "id": "8ad27e5a-d880-463a-997d-ac096f8d7bda",
+      "name": "Wait1",
+      "webhookId": "d9edbbe6-3d9b-4f1d-ab33-3da67a531af2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 2,
+      "position": [
+        10720,
+        2976
+      ],
+      "id": "736f5fbc-8ec8-45e2-bcc5-3d931e73ca64",
+      "name": "Date & Time1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "32c342ac-9460-483e-bead-dfcafa1819b9",
+              "name": "nome_cliente",
+              "value": "={{ $('Webhook1').item.json.body.nome }}",
+              "type": "string"
+            },
+            {
+              "id": "33dfd4fd-9f5e-45f5-aed8-d0f504955323",
+              "name": "email_cliente",
+              "value": "={{ $('Webhook1').item.json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "fcc31664-3282-434e-a0cb-ea437a2a30b0",
+              "name": "situacao",
+              "value": "={{ $('Webhook1').item.json.body.situacao.nome }}",
+              "type": "string"
+            },
+            {
+              "id": "e161a386-01da-440e-a488-7f6b4f547576",
+              "name": "motivo_cancel",
+              "value": "={{ $('Webhook1').item.json.body.motivo_cancelamento.nome }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        9232,
+        3264
+      ],
+      "id": "9323ba53-979f-4296-9434-bbeec7bd9b84",
+      "name": "Filtragem1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.rd.services/auth/token",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"client_id\": \"FAKE\",\n  \"client_secret\": \"FAKE\",\n  \"refresh_token\": \"FAKE\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        9872,
+        3184
+      ],
+      "id": "56283004-ac08-4539-a48f-6e5243280f47",
+      "name": "Pegar Token1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const iso = $input.first().json.currentDate || \"\"\n\n// tenta extrair: ano, mês, dia, hora, minuto, segundo (ignora milissegundos e fuso)\nconst m = iso.match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})/)\n\nif (!m) {\n  // retorno de erro caso a string não esteja no formato esperado\n  return [{\n    json: {\n      error: \"currentDate inválida ou não fornecida\",\n      received: iso\n    }\n  }]\n}\n\nconst [, ano, mes, dia, hora, minuto, segundo] = m\n\nconst hora_formatada = `${dia}/${mes}/${ano} ${hora}:${minuto}:${segundo}`\n\nreturn [\n  {\n    json: {\n      hora_formatada\n    }\n  }\n]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10896,
+        2976
+      ],
+      "id": "99e6bc3b-8258-42a3-942d-d64d39d29380",
+      "name": "Formatar data/hora1"
+    },
+    {
+      "parameters": {
+        "jsCode": "let sit = $('Filtragem1').first().json.situacao\nlet cancel = $('Filtragem1').first().json.motivo_cancel\nlet bio = $('Get Lead RD1').first().json.bio\nlet date = $input.first().json.hora_formatada\n\n\nreturn [\n  {\n    json: {\n      bio: bio,\n      sit: \"Status: \" + sit + \" \" + date,\n      cancel: \"Motivo cancel: \" + cancel + \" \" + date\n    }\n  }\n]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11312,
+        3296
+      ],
+      "id": "720f5d03-93c8-4731-a139-cf4a5162f798",
+      "name": "Montagem descrição1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Filtragem1').item.json.motivo_cancel }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    },
+                    "id": "34a86070-6a46-4b64-9c25-0a10f34345ec"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sem motivo"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "com motivo"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        14960,
+        3344
+      ],
+      "id": "66c93db2-a1d2-4846-8599-8a47d9e31bde",
+      "name": "Verifica cancelamento1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.bio }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "797099aa-7658-4dc6-838e-97cae4692bfa"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Bio existe"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Bio não existe"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        15520,
+        3488
+      ],
+      "id": "51cee50b-22d0-40bd-aaa2-96e838fc9f19",
+      "name": "Verifica BIO "
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.bio }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "797099aa-7658-4dc6-838e-97cae4692bfa"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Bio existe"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Bio não existe"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        15520,
+        3328
+      ],
+      "id": "e9654802-ae02-490c-9158-0f720b601419",
+      "name": "Verifica BIO1"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.rd.services/platform/contacts/email:{{ $('Filtragem1').item.json.email_cliente }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $('Pegar Token1').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "bio",
+              "value": "={{ $('Montagem descrição1').item.json.bio + \"\\n\" + $('Montagem descrição1').item.json.sit }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        16080,
+        3904
+      ],
+      "id": "97e6dbdf-cd4e-4a42-be6c-c70e18882470",
+      "name": "Patch Bio + Sit1",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.rd.services/platform/contacts/email:{{ $('Filtragem1').item.json.email_cliente }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $('Pegar Token1').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "bio",
+              "value": "={{ $('Montagem descrição1').item.json.bio + \"\\n\" + $('Montagem descrição1').item.json.sit + \"\\n\" + $('Montagem descrição1').item.json.cancel }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        16080,
+        4192
+      ],
+      "id": "a876bde9-e167-4d64-8223-271f48317351",
+      "name": "Patch Bio + Sit + Cancel1",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.rd.services/platform/contacts/email:{{ $('Filtragem1').item.json.email_cliente }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $('Pegar Token1').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "bio",
+              "value": "={{ $('Montagem descrição1').item.json.sit + \"\\n\" + $('Montagem descrição1').item.json.cancel }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        16080,
+        4336
+      ],
+      "id": "16933a9f-f57a-4094-aac9-9a728c352e22",
+      "name": "Patch Sit + Cancel1",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "content": "## WebHook \n**CV CRM para N8N**",
+        "height": 216,
+        "width": 166,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        8000,
+        3088
+      ],
+      "typeVersion": 1,
+      "id": "1b60a775-4d97-44d5-b446-14b918f6510d",
+      "name": "Sticky Note42"
+    },
+    {
+      "parameters": {
+        "content": "## Filtragem\n**Filtrar apenas as variáveis usadas**",
+        "height": 248,
+        "width": 196,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        9184,
+        3168
+      ],
+      "typeVersion": 1,
+      "id": "a9980edd-6f4b-40cf-ba6e-dc543406290a",
+      "name": "Sticky Note43"
+    },
+    {
+      "parameters": {
+        "content": "## Pegar Token\n**Um post para sempre pegar o Token atualizado**",
+        "height": 232,
+        "width": 344,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        9664,
+        3104
+      ],
+      "typeVersion": 1,
+      "id": "a4c660a1-bc0b-49f6-9603-c99185e0f239",
+      "name": "Sticky Note44"
+    },
+    {
+      "parameters": {
+        "content": "## Pegar lead\n**Um Get no RD para trazer as informações do Lead**",
+        "height": 232,
+        "width": 212,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        10256,
+        3184
+      ],
+      "typeVersion": 1,
+      "id": "975f743c-0260-4170-996d-bbcdb1453f14",
+      "name": "Sticky Note45"
+    },
+    {
+      "parameters": {
+        "content": "## Data/Hora\n**Pegar a data/hora e formatar para o padrão Brasileiro**",
+        "height": 216,
+        "width": 392,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        10656,
+        2896
+      ],
+      "typeVersion": 1,
+      "id": "476d3e20-3444-471d-a7eb-19d35c545a9c",
+      "name": "Sticky Note46"
+    },
+    {
+      "parameters": {
+        "content": "## Descrição\n**Montagem da descrição que irá para o Rd Station**",
+        "height": 232,
+        "width": 196,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        11264,
+        3200
+      ],
+      "typeVersion": 1,
+      "id": "4f2b2f1b-0551-47f5-931d-1a5e63810faf",
+      "name": "Sticky Note47"
+    },
+    {
+      "parameters": {
+        "content": "## Motivo cancelamento\n**Verifica se existe motivo de cancelamento**",
+        "height": 280,
+        "width": 196,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        14912,
+        3216
+      ],
+      "typeVersion": 1,
+      "id": "3ba4737e-f3f8-4183-8a46-734f660e460e",
+      "name": "Sticky Note48"
+    },
+    {
+      "parameters": {
+        "content": "## Biografia\n**Verifica se já existe uma biografia**",
+        "height": 384,
+        "width": 260,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        15440,
+        3248
+      ],
+      "typeVersion": 1,
+      "id": "fade6629-2fa7-4fb9-a83e-b39690462951",
+      "name": "Sticky Note49"
+    },
+    {
+      "parameters": {
+        "content": "## Enviar informações\n**Envia as informações necessárias para o campo anotações**",
+        "height": 656,
+        "width": 260,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        16000,
+        3808
+      ],
+      "typeVersion": 1,
+      "id": "4258b8de-379f-42af-9c8a-dc9ae7379d46",
+      "name": "Sticky Note50"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.rd.services/platform/contacts/email:{{ $('Filtragem1').item.json.email_cliente }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $('Pegar Token1').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "bio",
+              "value": "={{ $('Montagem descrição1').item.json.sit }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        16080,
+        4048
+      ],
+      "id": "30050953-7a76-4e67-b959-f1a592a384bf",
+      "name": "Patch Sit1",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "content": "## Envio da tag\n**Enviar o status como tag**",
+        "height": 216,
+        "width": 196,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        13296,
+        3456
+      ],
+      "typeVersion": 1,
+      "id": "c5dd7713-8960-4cb3-8001-35084ebc2aa5",
+      "name": "Sticky Note51"
+    },
+    {
+      "parameters": {
+        "content": "## Verifica array tag\n**Verifica se o array da tag está vazio**",
+        "height": 264,
+        "width": 180,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        11760,
+        3168
+      ],
+      "typeVersion": 1,
+      "id": "50f049ed-b03a-46e6-ba0f-60683ce0f810",
+      "name": "Sticky Note52"
+    },
+    {
+      "parameters": {
+        "jsCode": "let tags = $('Get Lead RD1').first().json.tags;\n\nlet arr = (Array.isArray(tags) && tags.length > 0) ? 1 : 0;\n\nreturn [\n  {\n    json: {\n      arr: arr\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11808,
+        3296
+      ],
+      "id": "a1c7d019-f8a4-427c-a7e4-ca2e626375a3",
+      "name": "Verifica Array1"
+    },
+    {
+      "parameters": {
+        "content": "## Minúscula\n**Deixa as letras minúsculas**",
+        "height": 232,
+        "width": 150,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        12272,
+        3184
+      ],
+      "typeVersion": 1,
+      "id": "c039318d-861b-49f0-8b59-b3953a4188ee",
+      "name": "Sticky Note53"
+    },
+    {
+      "parameters": {
+        "jsCode": "let a = String($('Filtragem1').first().json.situacao).toLowerCase();\n\nreturn [\n  {\n    json: {\n      a: a\n    }\n  }\n]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        12304,
+        3280
+      ],
+      "id": "65992797-9224-4469-b179-75cfc0e268f8",
+      "name": "Minúscula1"
+    },
+    {
+      "parameters": {
+        "content": "## Verifica tag\n**Verifica se tem tag**",
+        "height": 232,
+        "width": 164,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        12784,
+        3200
+      ],
+      "typeVersion": 1,
+      "id": "0ed052ac-061f-4fa0-9792-826589b4f13b",
+      "name": "Sticky Note54"
+    },
+    {
+      "parameters": {
+        "content": "## String array\n**Pega todos os itens do array e coloca entre aspas**",
+        "height": 232,
+        "width": 212,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        13424,
+        2912
+      ],
+      "typeVersion": 1,
+      "id": "83b51d7b-9e6b-4a18-92ef-48b797382728",
+      "name": "Sticky Note55"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.rd.services/platform/contacts/email:{{ $('Filtragem1').item.json.email_cliente }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $('Pegar Token1').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"tags\": [\"{{ $json.a }}\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        13344,
+        3536
+      ],
+      "id": "8e538c1d-cde2-4a46-9e0a-e32c2d3dac60",
+      "name": "Envio da tag1",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "content": "## Envio da tag e antigas\n**Enviar o status como tag e permanecer as antigas**",
+        "height": 264,
+        "width": 196,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        14224,
+        3424
+      ],
+      "typeVersion": 1,
+      "id": "ea2e470b-21e6-4056-b80d-fb42ddab194b",
+      "name": "Sticky Note56"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.rd.services/platform/contacts/email:{{ $('Filtragem1').item.json.email_cliente }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $('Pegar Token1').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"tags\": [{{ $json.resultado }},\"{{ $('Minúscula1').item.json.a }}\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        14272,
+        3552
+      ],
+      "id": "90ff6feb-e501-4b83-9143-2ee1794be94d",
+      "name": "Envio da tag + antigas2",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "const array = $input.first().json.resultado1 || [];\n\nconst resultado = array.map(item => `\"${item}\"`);\n\nreturn {\n  resultado\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        13488,
+        3008
+      ],
+      "id": "cac25c34-6f3b-41a9-bbf9-b30e4c99e111",
+      "name": "String1"
+    },
+    {
+      "parameters": {
+        "content": "## Tempo\n**Um tempo para não exceder a API**",
+        "height": 232,
+        "width": 228,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        14448,
+        3296
+      ],
+      "typeVersion": 1,
+      "id": "7403004d-6ef6-47f4-98b5-3aed0e41a1f3",
+      "name": "Sticky Note57"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        14512,
+        3392
+      ],
+      "id": "108f2959-1f2b-443e-873f-91ae29e5ba7a",
+      "name": "Tempo1",
+      "webhookId": "617dabb2-97da-43ff-88ff-fb78b262e793"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.rd.services/platform/contacts/email:{{ $('Filtragem1').item.json.email_cliente }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $json.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        10320,
+        3280
+      ],
+      "id": "6864de8c-87e8-4e84-8f8e-940b87ebe74f",
+      "name": "Get Lead RD1",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Retira tags\n**Verifica as tags antigas de status e retira**",
+        "height": 232,
+        "width": 196,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        13184,
+        2912
+      ],
+      "typeVersion": 1,
+      "id": "6b6fcef7-0968-44ea-aa9f-58ed49eb12fc",
+      "name": "Sticky Note58"
+    },
+    {
+      "parameters": {
+        "jsCode": "const array = $('Get Lead RD1').first().json.tags || []\n\nconst remover = [\n  \"em atendimento ia\",\n  \"aguardando atendimento corretor\",\n  \"em tentativa de contato\",\n  \"em atendimento\",\n  \"visita agendada\",\n  \"em atendimento sdr\",\n  \"visita realizada\",\n  \"interessado\",\n  \"perdido\"\n]\n\n\nconst resultado1 = array.filter(item => !remover.includes(item.toLowerCase()));\n\nreturn {\n  resultado1\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        13232,
+        3008
+      ],
+      "id": "d6713d7f-65e2-4814-b94c-af118b804866",
+      "name": "Retira tags1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.resultado }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "array",
+                      "operation": "empty",
+                      "singleValue": true
+                    },
+                    "id": "7ef58b05-3c74-477b-a1f3-8d7f17bd4dd4"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "vazio"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "cheio"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        13872,
+        3248
+      ],
+      "id": "508c9184-b737-4667-b622-ad428803d841",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.rd.services/platform/contacts/email:{{ $('Filtragem1').item.json.email_cliente }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $('Pegar Token1').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"tags\": [\"{{ $('Minúscula1').item.json.a }}\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        14272,
+        3264
+      ],
+      "id": "47c2fa80-be56-44b5-a67a-e45a565b165e",
+      "name": "Envio da tag + antigas3",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "let ini = $input.first().json[\"inicio cv > rd\"]\n\nini += 1\n\nreturn [\n  {\n    json: {\n      soma: ini\n    }\n  }\n]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8672,
+        3232
+      ],
+      "id": "2ca6c3d6-60f3-4ff8-bccd-1a0d99e7d118",
+      "name": "Soma +2"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "contadores",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "empresa",
+              "keyValue": "Alfa Realty"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        8560,
+        3232
+      ],
+      "id": "1bc85778-6e01-4ac2-913e-422466d29e60",
+      "name": "Pega a linha2",
+      "credentials": {
+        "supabaseApi": {
+          "id": "wSaSM6dXwDA6340i",
+          "name": "[SUPABASE] Wave"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "contadores",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "empresa",
+              "condition": "eq",
+              "keyValue": "Alfa Realty"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "inicio cv > rd",
+              "fieldValue": "={{ $json.soma }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        8784,
+        3232
+      ],
+      "id": "6402c97c-c0dd-4456-b3c4-c4765a1f120a",
+      "name": "Atualiza o número3",
+      "credentials": {
+        "supabaseApi": {
+          "id": "wSaSM6dXwDA6340i",
+          "name": "[SUPABASE] Wave"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        8448,
+        3232
+      ],
+      "id": "5c565f53-4e1e-48ff-9f1a-11b7b43f8951",
+      "name": "Wait4",
+      "webhookId": "07fdebea-0143-47cd-bdf2-a4e3d644579b"
+    },
+    {
+      "parameters": {
+        "content": "## Contador inicial\n**Conta quantos leads chegaram do CV**",
+        "height": 236,
+        "width": 492,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        8416,
+        3152
+      ],
+      "typeVersion": 1,
+      "id": "7940fc43-09fa-4634-b48e-a6c123fbb3a9",
+      "name": "Sticky Note59"
+    },
+    {
+      "parameters": {
+        "jsCode": "let fin = $input.first().json[\"final cv > rd\"]\n\nfin += 1\n\nreturn [\n  {\n    json: {\n      soma: fin\n    }\n  }\n]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16672,
+        3904
+      ],
+      "id": "ac504b62-6fec-45bc-9f24-ba4c020fd9b9",
+      "name": "Soma +3"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "contadores",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "empresa",
+              "keyValue": "Alfa Realty"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        16672,
+        3744
+      ],
+      "id": "a06c94ea-92dc-4444-8491-2ab7161d3e85",
+      "name": "Pega a linha4",
+      "credentials": {
+        "supabaseApi": {
+          "id": "wSaSM6dXwDA6340i",
+          "name": "[SUPABASE] Wave"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "contadores",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "empresa",
+              "condition": "eq",
+              "keyValue": "Alfa Realty"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "final cv > rd",
+              "fieldValue": "={{ $json.soma }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        16672,
+        4048
+      ],
+      "id": "8fb78bf8-9b8a-424f-b606-653c58a902a1",
+      "name": "Atualiza o número4",
+      "credentials": {
+        "supabaseApi": {
+          "id": "wSaSM6dXwDA6340i",
+          "name": "[SUPABASE] Wave"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        16672,
+        3600
+      ],
+      "id": "4c77ba2e-35a7-433a-9653-f76cddf6cdd4",
+      "name": "Wait5",
+      "webhookId": "460ad80a-8316-46b1-8998-1f2f87486780"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        16672,
+        4208
+      ],
+      "id": "3c7480ab-8c2d-41a1-82a1-fcc60aac3601",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {
+        "content": "## Contador final\n**Conta quantos leads foram para o RD**",
+        "height": 816,
+        "width": 280,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        16592,
+        3520
+      ],
+      "typeVersion": 1,
+      "id": "fda141e6-614c-4f6a-9880-7082c4d43ec9",
+      "name": "Sticky Note60"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "contadores",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "empresa",
+              "keyValue": "Alfa Realty"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        10672,
+        3584
+      ],
+      "id": "6e8cf157-a592-487e-822a-20c66f71bfc0",
+      "name": "Pega a linha5",
+      "credentials": {
+        "supabaseApi": {
+          "id": "wSaSM6dXwDA6340i",
+          "name": "[SUPABASE] Wave"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let ini = $input.first().json[\"inicio cv > rd\"]\n\nini -= 1\n\nreturn [\n  {\n    json: {\n      sub: ini\n    }\n  }\n]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10816,
+        3584
+      ],
+      "id": "dcc946ae-9a2f-4849-a38e-59b5b2d18206",
+      "name": "Subtração1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "contadores",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "empresa",
+              "condition": "eq",
+              "keyValue": "Alfa Realty"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "inicio cv > rd",
+              "fieldValue": "={{ $json.sub }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        10960,
+        3584
+      ],
+      "id": "b6cfd45c-8b07-4536-8d54-847bcf184f71",
+      "name": "Atualiza o número5",
+      "credentials": {
+        "supabaseApi": {
+          "id": "wSaSM6dXwDA6340i",
+          "name": "[SUPABASE] Wave"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Subtração\n**Subtrai 1 do cv > rd início**",
+        "height": 236,
+        "width": 444,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        10640,
+        3504
+      ],
+      "typeVersion": 1,
+      "id": "63e84519-ad8c-4964-8898-d546b3bceb63",
+      "name": "Sticky Note61"
+    },
+    {
+      "parameters": {
+        "content": "## Verifica array tag\n**Verifica se tem tag no array**",
+        "height": 232,
+        "width": 228,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        13808,
+        3168
+      ],
+      "typeVersion": 1,
+      "id": "216b52a1-6411-438a-b797-e7353d1bf442",
+      "name": "Sticky Note62"
+    },
+    {
+      "parameters": {
+        "content": "## Envio da tag e antigas\n**Enviar o status como tag e permanecer as antigas**",
+        "height": 264,
+        "width": 196,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        14224,
+        3136
+      ],
+      "typeVersion": 1,
+      "id": "b925ba14-4fda-464f-9f1f-e051397287f0",
+      "name": "Sticky Note63"
+    },
+    {
+      "parameters": {
+        "content": "## 1. Recebimento do Lead (Webhook)\n• O CV CRM envia os dados do lead automaticamente para o n8n através do link “CV_RD”.\n• Assim que chegam, o fluxo começa a rodar.",
+        "height": 384,
+        "width": 390
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        7904,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "8f937c71-f8bd-4d26-9d83-55390ed2d687",
+      "name": "Sticky Note64"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Contador Inicial (Supabase)\nAntes de processar o lead, o fluxo registra que mais um lead chegou.\nEtapas envolvidas:\n - Wait2 – pequena pausa para evitar congestionamento.\n - Pega a linha – busca no banco “contadores” o número atual.\n - Soma +1 – adiciona 1 ao número atual.\n - Atualiza o número – salva o novo valor no banco.\nEsse contador serve para acompanhar quantos leads chegaram ao fluxo vindos do CV CRM.",
+        "height": 464,
+        "width": 672
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        8336,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "25e79e78-4eed-4ca7-933e-ba202b20db6e",
+      "name": "Sticky Note65"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Separação das Informações (Filtragem)\nO fluxo pega apenas o que interessa do lead:\n - Nome\n - E-mail\n - Situação\n - Motivo de cancelamento\nIsso evita carregar dados desnecessários para o RD Station.",
+        "height": 496,
+        "width": 448
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        9056,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "0734a97f-1d0f-4daf-b16f-efc2b41b72d1",
+      "name": "Sticky Note66"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Obtenção do Token de Acesso (Pegar Token)\nPara conseguir atualizar o RD Station, o sistema precisa de um token de autenticação.\nEste bloco faz o login automático com as credenciais do RD Station e pega um token válido.\nSem esse token, nenhuma atualização é feita no RD Station.",
+        "height": 416,
+        "width": 560
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        9552,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "ec0e5fca-daf6-4e8b-aa41-6021c9d2d1ba",
+      "name": "Sticky Note67"
+    },
+    {
+      "parameters": {
+        "content": "## 5. Consulta do lead no RD Station\nGet Lead RD\nUsa o e‑mail do lead para buscar suas informações dentro do RD Station.\nO fluxo precisa disso para saber:\n - se o lead já tem biografia\n - quais tags ele tem\n - se há informações anteriores a serem mantidas\nEsse bloco também aciona o próximo passo (data/hora e contador).",
+        "height": 496,
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        10160,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "af451e44-8c73-42c3-beee-ef536dc55e5b",
+      "name": "Sticky Note68"
+    },
+    {
+      "parameters": {
+        "content": "## 6. Controle do contador de leads enviados (Supabase)\nEste contador acompanha quantos leads vieram do CV para o RD.\n**Pega a linha3**\nBusca no Supabase o valor atual do contador inicio cv > rd.\n\n**Subtração**\nSubtrai 1 desse valor.\nIsso ocorre em situações específicas do fluxo (por exemplo, quando um lead não deve ser contabilizado).\n\n**Atualiza o número2*\nSalva o novo valor no banco Supabase, mantendo o registro atualizado.",
+        "height": 576,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        10608,
+        3184
+      ],
+      "typeVersion": 1,
+      "id": "e1c6be6f-eb2f-4119-8d53-6de3ddda9227",
+      "name": "Sticky Note69"
+    },
+    {
+      "parameters": {
+        "content": "## 7. Pegar e formatar a data\n**Date & Time**\nCaptura a data e o horário atuais.\n\n**Formatar data/hora**\nTransforma a data do formato internacional (2026‑05‑20T12:30:00) para o padrão brasileiro: 20/05/2026 12:30:00\nIsso é usado para registrar exatamente quando a atualização foi enviada ao RD Station.",
+        "height": 448,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        10608,
+        2688
+      ],
+      "typeVersion": 1,
+      "id": "fba64d77-0b3a-4397-b25e-2914ec85e8c7",
+      "name": "Sticky Note70"
+    },
+    {
+      "parameters": {
+        "content": "## 8. Montar a descrição que será enviada ao RD Station\n**Montagem descrição**\nJunta quatro informações importantes do lead:\n - A biografia atual no RD Station (se existir)\n - O status novo recebido do CV CRM\n - O motivo de cancelamento (se houver)\n - A data e hora formatadas\nO resultado é um texto organizado que será salvo no RD Station para histórico.",
+        "height": 512,
+        "width": 432
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        11152,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "d4dfc281-f3cb-4420-a4df-923dd6ad87f4",
+      "name": "Sticky Note71"
+    },
+    {
+      "parameters": {
+        "content": "## 9. Verificar se o lead tem tags\n**Verifica Array**\nOlha se o lead tem tags cadastradas no RD Station.\n - Se tiver tags → retorna 1\n - Se não tiver tags → retorna 0\n\nIsso é usado mais à frente para decidir como atualizar tags.\n(Nesta parte específica do trecho enviado, o fluxo apenas faz a verificação, ele não atualiza tags aqui.)",
+        "height": 512,
+        "width": 448
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        11632,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "57159d59-bc9b-4d37-a77b-41f814c02e62",
+      "name": "Sticky Note72"
+    },
+    {
+      "parameters": {
+        "content": "## 10. Minúscula — transforma o status em letras minúsculas\nO bloco Minúscula pega a situação do lead (ex.: “Perdido”, “Em Atendimento”, “Sem Contato”) e converte tudo para letras minúsculas.\nExemplo:\n“Perdido” → “perdido”\n\nIsso é necessário porque o RD Station exige as tags e status sempre no mesmo formato para evitar duplicações.",
+        "height": 496,
+        "width": 448
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        12128,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "cda2c532-e59b-4f66-9080-cf49feca163b",
+      "name": "Sticky Note73"
+    },
+    {
+      "parameters": {
+        "content": "## 11. Verifica Tag — decide se o lead já tem tags\nO bloco Verifica Tag recebe o resultado da verificação feita anteriormente (arr = 1 ou arr = 0).\nEle divide o fluxo em dois caminhos:\n - “tem tag” → quando o lead já tem tags cadastradas no RD Station\n - “sem tag” → quando o lead não tem nenhuma tag\n\nA partir disso, o fluxo pode decidir se deve adicionar apenas a nova tag ou combinar as tags antigas com a nova.",
+        "height": 512,
+        "width": 480
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        12624,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "373159c0-88ae-4e5d-827a-46cd9b63cbc7",
+      "name": "Sticky Note74"
+    },
+    {
+      "parameters": {
+        "content": "## 12. Retira tags antigas\n**Retira tags**\nAqui o fluxo pega todas as tags atuais do lead no RD Station e remove as tags que representam status antigos, como:\n - “perdido”\n - “interessado”\n - “visita agendada”\n - “em atendimento”\n - etc.\n\nO objetivo é limpar o histórico de status para não acumular informações contraditórias.\n\n## 13. Prepara as tags restantes\n**String**\nDepois de remover as tags antigas, este bloco coloca cada tag restante entre aspas, deixando tudo no formato correto para o RD Station.",
+        "height": 672,
+        "width": 512
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        13152,
+        2496
+      ],
+      "typeVersion": 1,
+      "id": "fdb8bcb7-4723-485b-b49e-e34e3f195664",
+      "name": "Sticky Note75"
+    },
+    {
+      "parameters": {
+        "content": "## 14. Envia a tag do novo status\n**Envio da Tag**\nSe o lead não tinha tags antigas, o fluxo envia apenas a nova tag (que representa a situação atual do lead).\nExemplos:\n - “perdido”\n - “sem contato”\n - “em negociação”\nEssa tag foi convertida para letras minúsculas antes, para manter padrão.",
+        "height": 480,
+        "width": 512
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        13152,
+        3216
+      ],
+      "typeVersion": 1,
+      "id": "7e035a8a-7733-4e94-aa32-68b91c1e39e5",
+      "name": "Sticky Note76"
+    },
+    {
+      "parameters": {
+        "content": "## 15. Switch, decide qual caminho seguir\n**Switch**\nEle avalia se ainda existem tags antigas depois da limpeza:\n - Se estiver vazio → envia só a nova tag\n - Se tiver tags restantes → segue para outro caminho do fluxo para juntar tags antigas + nova\nEste Switch é basicamente um “decisor”.",
+        "height": 480,
+        "width": 432
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        13712,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "2aefe9d3-31d4-43cf-8d46-b653b9e72f59",
+      "name": "Sticky Note77"
+    },
+    {
+      "parameters": {
+        "content": "## 16. Envio da tag mantendo as tags antigas\n**Envio da tag + antigas**\nEnvia para o RD Station uma lista contendo:\n - Tags antigas (que foram filtradas e preparadas antes)\n - A nova tag (que representa o status atual do lead)\nEsse bloco faz o PATCH no RD Station com todas as tags juntas.\n\n## 17. Envio da nova tag sem juntar com antigas\n**Envio da tag + antigas1**\nEste bloco manda apenas a nova tag, sem incluir as antigas.\nÉ usado quando o fluxo percebe que:\n - não existem tags antigas válidas\nou\n - não há necessidade de manter o histórico anterior\n\n## 18. Aguardando a API\n**Tempo**\nInsere uma pequena pausa (espera de 2 segundos).\nIsso evita que o RD Station receba várias atualizações em sequência muito rápida, o que pode causar bloqueios temporários.",
+        "height": 1072,
+        "width": 528
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        14192,
+        2640
+      ],
+      "typeVersion": 1,
+      "id": "141a1b86-27ce-4bd1-992e-5c3a0c216aaa",
+      "name": "Sticky Note78"
+    },
+    {
+      "parameters": {
+        "content": "## 19. Verificar se existe motivo de cancelamento\n**Verifica cancelamento**\nEste bloco analisa se o campo motivo_cancel está vazio ou preenchido.\n - Se NÃO existe motivo → segue pelo caminho “sem motivo”.\n - Se existe motivo → segue pelo caminho “com motivo”.\nIsso é importante porque o RD Station deve receber textos diferentes dependendo da situação do lead.\nO sticky note “Motivo cancelamento” é só informativo, não executa nada.",
+        "height": 576,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        14768,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "5488b41a-bf63-4057-975b-155f7c56bfde",
+      "name": "Sticky Note79"
+    },
+    {
+      "parameters": {
+        "content": "## 20. Verificar se o lead tem uma biografia registrada\nExistem dois blocos para isso, mas ambos fazem a mesma verificação.\n**Verifica BIO**\nE\n**Verifica BIO 2**\nEles verificam se o campo bio do lead existe (ou seja, se o lead já tem anotações no RD Station).\n - Se existe bio → segue pelo caminho “Bio existe”.\n - Se não existe bio → segue pelo caminho “Bio não existe”.\nEssa verificação é necessária porque o fluxo monta textos diferentes dependendo se o lead já tem histórico.\nO sticky note “Biografia” explica isso dentro do editor do n8n.",
+        "height": 704,
+        "width": 512
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        15312,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "50586305-f9dc-4af1-b357-d74ddb243d4f",
+      "name": "Sticky Note80"
+    },
+    {
+      "parameters": {
+        "content": "## 21. Enviar Bio + Situação\n21.1 **Patch Bio + Sit**\nAtualiza o lead no RD Station combinando:\n - A biografia que já existia\n - O novo status\n - A data e hora do evento\nÉ usado quando o lead já tinha uma bio e não tem motivo de cancelamento.\n\n## Enviar Bio + Situação + Motivo de Cancelamento\n21.2 **Patch Bio + Sit + Cancel**\nAtualiza o campo de anotações com:\n - Bio anterior\n - Situação atual\n - Motivo de cancelamento\n - Data/hora\nUsado quando o lead já tinha bio e existe motivo de cancelamento.\n\n## Enviar Situação + Motivo de Cancelamento\n21.3 **Patch Sit + Cancel**\nEnvia:\n - Situação atual\n - Motivo de cancelamento\n - Data/hora\nUsado quando não existia bio, mas o lead está com cancelamento registrado.\n\n## Enviar apenas Situação\n21.4 **Patch Sit**\nEnvia:\n - Situação atual\n - Data/hora\nUsado quando:\n - Não existia bio no RD Station\n - Não existe motivo de cancelamento\nÉ o caso mais simples.",
+        "height": 1536,
+        "width": 560
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        15872,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "6bc76b88-3b28-43a9-b4a2-692715c15077",
+      "name": "Sticky Note81"
+    },
+    {
+      "parameters": {
+        "content": "## 22. Busca do valor atual no Supabase\n**22.1 Pega a linha1**\nAqui, o fluxo consulta a tabela contadores no Supabase para descobrir qual é o número atual do campo:\nfinal cv > rd\n(ou seja, quantos leads já foram enviados do CV para o RD).\n\n**22.2 Soma +1**\n**Soma +**\nDepois de ler o valor atual, o fluxo adiciona +1 ao número.\nIsso significa que mais um lead foi enviado ao RD, então o contador precisa ser atualizado.\n\n**22.3 Atualização do contador**\n**Atualiza o número1**\nEste bloco grava o novo valor no Supabase, substituindo o número anterior.\nAssim, o contador se mantém sempre atualizado.\n\n**22.4 Pausa rápida**\n**Wait3**\nO fluxo espera 1 segundo antes de ler o contador.\nEssa pausa evita sobrecarregar o banco quando muitos leads são enviados em sequência.\n\n**22.5 FinalizaçãoNo Operation (do nothing)**\nEste bloco não faz nada — serve apenas para organizar o fluxo e marcar o fim desta parte.",
+        "height": 1408,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        16480,
+        2944
+      ],
+      "typeVersion": 1,
+      "id": "d4719968-7685-4427-8d26-250357277dfd",
+      "name": "Sticky Note82"
+    },
+    {
+      "parameters": {
+        "content": "## Glossário\n**Webhook**\nUm endereço (URL) que recebe informações automaticamente.\nQuando o CV CRM envia um lead, ele “bate” no webhook.\nPense como uma caixa de correio digital sempre aberta.\n\n**Endpoint**\nÉ simplesmente o endereço final onde o webhook recebe os dados.\nEx.: /CV_RD.\n\n**Regex**\nUma forma avançada de procurar palavras dentro de textos.\nServe para identificar padrões mesmo que não estejam escritos igual.\nNo fluxo, é usado para:\n _encontrar tags antigas\n _detectar caracteres indesejados\n _reconhecer nomes de produtos/empreendimentos\n\n**Supabase**\nÉ um banco de dados na nuvem, como um “Excel avançado”, mas automático.\nServe para guardar informações que o fluxo n8n vai consultar ou atualizar.\n\n**Tabela**\nNo Supabase, uma tabela é como uma planilha.\nEx.: a tabela contadores.\n\n**Coluna**\nCada coluna é um campo da tabela.\nEx.:\n_nome\n_empresa\n_inicio cv > rd\n_final cv > rd\n\n**Links**\nSupabase: https://supabase.com/dashboard/project/mhjweglulojputrqtiby/editor/150263?schema=public",
+        "height": 752,
+        "width": 592
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        7904,
+        2144
+      ],
+      "typeVersion": 1,
+      "id": "044ee7f7-e35d-4caf-ba0b-2e93a095b37a",
+      "name": "Sticky Note83"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Verifica Array1').item.json.arr }}",
+                    "rightValue": 1,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "cdcabe5f-da02-404d-b45a-28fd0d36156f"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "tem tag"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f83d4c52-2b3d-44ee-9c6c-b07b19735094",
+                    "leftValue": "={{ $('Verifica Array1').item.json.arr }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sem tag"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        12816,
+        3280
+      ],
+      "id": "b6da7fc7-795b-480b-92b2-6ba0f9a156bc",
+      "name": "Verifica Tag1"
+    }
+  ],
+  "connections": {
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Wait4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Pegar Token1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Date & Time1": {
+      "main": [
+        [
+          {
+            "node": "Formatar data/hora1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtragem1": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pegar Token1": {
+      "main": [
+        [
+          {
+            "node": "Get Lead RD1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar data/hora1": {
+      "main": [
+        [
+          {
+            "node": "Montagem descrição1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montagem descrição1": {
+      "main": [
+        [
+          {
+            "node": "Verifica Array1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica cancelamento1": {
+      "main": [
+        [
+          {
+            "node": "Verifica BIO1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verifica BIO ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica BIO ": {
+      "main": [
+        [
+          {
+            "node": "Patch Bio + Sit + Cancel1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Patch Sit + Cancel1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica BIO1": {
+      "main": [
+        [
+          {
+            "node": "Patch Bio + Sit1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Patch Sit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Bio + Sit1": {
+      "main": [
+        [
+          {
+            "node": "Wait5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Bio + Sit + Cancel1": {
+      "main": [
+        [
+          {
+            "node": "Wait5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Sit + Cancel1": {
+      "main": [
+        [
+          {
+            "node": "Wait5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Sit1": {
+      "main": [
+        [
+          {
+            "node": "Wait5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Array1": {
+      "main": [
+        [
+          {
+            "node": "Minúscula1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Minúscula1": {
+      "main": [
+        [
+          {
+            "node": "Verifica Tag1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envio da tag1": {
+      "main": [
+        [
+          {
+            "node": "Tempo1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envio da tag + antigas2": {
+      "main": [
+        [
+          {
+            "node": "Tempo1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "String1": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tempo1": {
+      "main": [
+        [
+          {
+            "node": "Verifica cancelamento1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Lead RD1": {
+      "main": [
+        [
+          {
+            "node": "Date & Time1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pega a linha5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retira tags1": {
+      "main": [
+        [
+          {
+            "node": "String1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Envio da tag + antigas3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Envio da tag + antigas2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envio da tag + antigas3": {
+      "main": [
+        [
+          {
+            "node": "Tempo1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Soma +2": {
+      "main": [
+        [
+          {
+            "node": "Atualiza o número3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pega a linha2": {
+      "main": [
+        [
+          {
+            "node": "Soma +2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualiza o número3": {
+      "main": [
+        [
+          {
+            "node": "Filtragem1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait4": {
+      "main": [
+        [
+          {
+            "node": "Pega a linha2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Soma +3": {
+      "main": [
+        [
+          {
+            "node": "Atualiza o número4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pega a linha4": {
+      "main": [
+        [
+          {
+            "node": "Soma +3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualiza o número4": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait5": {
+      "main": [
+        [
+          {
+            "node": "Pega a linha4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pega a linha5": {
+      "main": [
+        [
+          {
+            "node": "Subtração1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subtração1": {
+      "main": [
+        [
+          {
+            "node": "Atualiza o número5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Tag1": {
+      "main": [
+        [
+          {
+            "node": "Retira tags1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Envio da tag1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "82e3e1276d8188fcb3ce70e3e1771968096b6f6f0bd30d4711a0d819619c3d9c"
+  }
+}
